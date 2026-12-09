@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music Cutter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#202936;font:16px Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}main{background:white;border:1px solid #e4e8ef;border-radius:22px;max-width:570px;width:100%;padding:30px;box-shadow:0 12px 40px #172f5010}h1{font:700 30px Arial;margin:12px 0;color:#163b7d}p{line-height:1.9;color:#657184}label{display:block;font-size:13px;margin:18px 0 8px}input{width:100%;padding:14px;border:1px solid #d5dce7;border-radius:10px;font:16px monospace;direction:ltr;background:#fafbfc}input:focus{outline:2px solid #5a85cc}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}button,a{display:block;width:100%;border:0;border-radius:10px;padding:15px;margin-top:22px;text-align:center;background:#163b7d;color:white;font:bold 15px Tahoma;text-decoration:none;cursor:pointer}button:disabled{opacity:.55;cursor:wait}a{background:#08775e}#msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:14px}small{color:#657184;line-height:1.8}[hidden]{display:none!important}.spinner{width:22px;height:22px;border:3px solid #d5dce7;border-top-color:#163b7d;border-radius:50%;animation:spin 1s linear infinite;margin:16px auto}@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main><small>PERSONAL AUDIO TOOL</small><h1>Music Cutter</h1><p>قسمت دلخواه صدای ویدیوی یوتیوب را جدا کن.</p>
+<form id="form"><label for="url">لینک یوتیوب</label><input id="url" type="url" required placeholder="https://www.youtube.com/watch?v=...">
+<section><div><label for="start">زمان شروع</label><input id="start" required value="01:29:30" placeholder="00:00:00"></div><div><label for="end">زمان پایان</label><input id="end" required value="01:33:18" placeholder="00:03:00"></div></section>
+<p id="duration"></p><small>MP3 · 320 kbps · حداکثر ۳۰ دقیقه</small><button id="go">استخراج موسیقی</button></form>
+<div id="spinner" class="spinner" hidden></div><p id="msg" role="status"></p><a id="dl" hidden>دانلود فایل MP3</a><p><small>فقط برای محتوایی که مجوز دانلود آن را دارید.</small></p></main>
+<script>
+const $=id=>document.getElementById(id);
+let busy=false;
+function dur(){let to=s=>/^\d{1,3}:[0-5]\d:[0-5]\d$/.test(s)?s.split(':').reduce((a,b)=>a*60+Number(b),0):NaN;let n=to($('end').value)-to($('start').value);$('duration').textContent=n>0?'مدت خروجی: '+Math.floor(n/60)+' دقیقه و '+n%60+' ثانیه':''}
+['start','end'].forEach(x=>$(x).addEventListener('input',dur));dur();
+function finish(t){$('msg').textContent=t;$('go').disabled=false;$('spinner').hidden=true;busy=false}
+async function poll(id){try{let r=await fetch('/jobs/'+id);if(!r.ok)throw Error('وضعیت دانلود قابل دریافت نیست.');let j=await r.json();if(j.state==='done'){$('dl').href='/download/'+id;$('dl').hidden=false;finish('فایل آماده است.')}else if(j.state==='error')finish(j.error);else setTimeout(()=>poll(id),1500)}catch(e){finish(e.message)}}
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('go').disabled=true;$('dl').hidden=true;$('spinner').hidden=false;$('msg').textContent='در حال استخراج موسیقی…';try{let r=await fetch('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:$('url').value,start:$('start').value,end:$('end').value})});let j=await r.json();if(!r.ok)throw Error(j.error||'خطا در دانلود');poll(j.id)}catch(e){finish(e.message)}};
+</script></body></html>
